@@ -45,9 +45,16 @@ return "https://image.pollinations.ai/prompt/"+encodeURIComponent(pr)+"?width="+
 function load(img,url,tries){return new Promise(res=>{img.onload=()=>res(true);
 img.onerror=()=>{if(tries>0)setTimeout(()=>load(img,url+"&r="+tries,tries-1).then(res),3000);else res(false)};
 img.src=url})}
-async function run(){if(busy)return;const t=p.value.trim();if(!t)return;busy=true;go.textContent="Génération…";
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let last=0;
+async function wait(label){let r=Math.ceil((46000-(Date.now()-last))/1000);
+while(r>0){go.textContent=label+" dans "+r+" s…";await sleep(1000);r--}}
+async function run(){if(busy)return;const t=p.value.trim();if(!t)return;busy=true;
 const parts=story.checked?t.split(/\n\s*\n|\n/).map(s=>s.trim()).filter(Boolean):[t];
-for(const part of parts){const url=mkUrl(part);const c=document.createElement("div");c.className="card";
+for(let i=0;i<parts.length;i++){const part=parts[i];
+await wait("Image "+(i+1)+"/"+parts.length);
+last=Date.now();go.textContent="Génération "+(i+1)+"/"+parts.length+"…";
+const url=mkUrl(part);const c=document.createElement("div");c.className="card";
 const img=document.createElement("img");const sm=document.createElement("small");sm.textContent=part.slice(0,120);
 const b=document.createElement("button");b.textContent="Télécharger";b.onclick=()=>Android.save(img.src);
 c.append(img,sm,b);out.prepend(c);
