@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Images IA</title>
+<style>
+body{margin:0;padding:14px;background:#14110f;color:#f3e9d8;font-family:sans-serif}
+h1{font-size:20px;margin:0 0 12px;color:#e8b04a}
+textarea{width:100%;box-sizing:border-box;height:110px;background:#231e1a;color:#f3e9d8;border:1px solid #4a3f33;border-radius:10px;padding:10px;font-size:15px}
+.row{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+button,select{padding:10px 14px;border-radius:10px;border:1px solid #4a3f33;background:#231e1a;color:#f3e9d8;font-size:14px}
+button.on{background:#e8b04a;color:#14110f;font-weight:bold}
+#go{width:100%;background:#e8b04a;color:#14110f;font-weight:bold;font-size:16px}
+.card{margin-top:16px;background:#1c1713;border-radius:12px;padding:8px}
+.card img{width:100%;border-radius:8px;display:block;min-height:80px;background:#231e1a}
+.card small{display:block;margin:6px 2px;color:#a89a85}
+.card button{width:100%;margin-top:6px}
+label{font-size:14px}
+</style></head><body>
+<h1>Images IA</h1>
+<textarea id="p" placeholder="Décrivez l'image (ou collez une histoire en mode histoire)"></textarea>
+<div class="row">
+<button id="f169" class="on" onclick="setF('16:9')">Horizontal 16:9</button>
+<button id="f916" onclick="setF('9:16')">Vertical 9:16</button>
+</div>
+<div class="row">
+<select id="st">
+<option value="real">Réaliste historique (cinéma)</option>
+<option value="paint">Peinture classique</option>
+<option value="manu">Manuscrit ancien</option>
+</select>
+<label><input type="checkbox" id="story"> Mode histoire (1 image par paragraphe)</label>
+</div>
+<button id="go" onclick="run()">Générer</button>
+<div id="out"></div>
+<script>
+const STY={real:"cinematic film still, photorealistic, historical epic, natural lighting, film grain, 35mm, highly detailed",
+paint:"classical oil painting, rich colors, dramatic light, museum quality",
+manu:"ancient illuminated manuscript illustration, gold leaf, parchment texture"};
+const SIZE={"16:9":[1280,720],"9:16":[720,1280]};
+let fmt="16:9",busy=false;
+function setF(f){fmt=f;f169.className=f=="16:9"?"on":"";f916.className=f=="9:16"?"on":""}
+function mkUrl(t){const [w,h]=SIZE[fmt];const seed=Math.floor(Math.random()*1e6);
+const pr=t+", "+STY[st.value];
+return "https://image.pollinations.ai/prompt/"+encodeURIComponent(pr)+"?width="+w+"&height="+h+"&seed="+seed+"&nologo=true&model=flux"}
+function load(img,url,tries){return new Promise(res=>{img.onload=()=>res(true);
+img.onerror=()=>{if(tries>0)setTimeout(()=>load(img,url+"&r="+tries,tries-1).then(res),3000);else res(false)};
+img.src=url})}
+async function run(){if(busy)return;const t=p.value.trim();if(!t)return;busy=true;go.textContent="Génération…";
+const parts=story.checked?t.split(/\n\s*\n|\n/).map(s=>s.trim()).filter(Boolean):[t];
+for(const part of parts){const url=mkUrl(part);const c=document.createElement("div");c.className="card";
+const img=document.createElement("img");const sm=document.createElement("small");sm.textContent=part.slice(0,120);
+const b=document.createElement("button");b.textContent="Télécharger";b.onclick=()=>Android.save(img.src);
+c.append(img,sm,b);out.prepend(c);
+const ok=await load(img,url,3);if(!ok)sm.textContent="Échec : réessayez plus tard.";}
+busy=false;go.textContent="Générer"}
+</script></body></html>
